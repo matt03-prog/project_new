@@ -1,0 +1,12 @@
+# Parametro     Valore      Significato
+D               2           # Numero di dimensioni
+Q               9           # Numero di velocita discrete
+N_x             128         # Siti lungo x
+N_y             128         # Siti lungo y
+N_z             1           # Siti lungo z, ignorato in 2D
+tau             1.0         # Tempo di rilassamento, maggiore di 0.5
+rho0            1.0         # Densita iniziale
+U0              0.05        # Ampiezza iniziale della velocita lungo x
+n_steps         10000       # Numero totale di passi
+print_every     100         # Passi tra due misure
+paraview_every  500         # Passi tra due salvataggi dei campi, 0 per disattivare

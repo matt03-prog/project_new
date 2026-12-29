@@ -1,0 +1,42 @@
+# Conserviamo le cartelle su GitHub tramite due file vuoti.
+# Gli oggetti compilati, i test eseguibili e i log restano locali.
+/build/*
+!/build/.gitkeep
+/logs/*
+!/logs/.gitkeep
+
+# Eseguibile principale e altri prodotti della compilazione
+/simulazione
+a.out
+*.o
+*.d
+*.a
+*.so
+*.dylib
+*.dSYM/
+
+# Risultati locali. input/parameters.in resta sotto controllo di versione.
+/fields_init.in
+/diagnostics.csv
+/grafici.pdf
+/grafici.png
+slurm-*.out
+
+# File temporanei di Vim, macOS e Python
+.*.sw?
+*~
+.DS_Store
+._*
+__pycache__/
+*.pyc
+
+# File generati dalla compilazione CUDA
+*.ptx
+*.cubin
+*.fatbin
+
+# Una riga di prestazioni per esecuzione locale
+/tempi.csv
+
+# Campi per ParaView
+/paraview/
