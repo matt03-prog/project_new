@@ -199,7 +199,10 @@ void destroy_LBM(LBM_t *lbm){
 
 //Forma di f_i all'equilibrio
 double equilibrium(const double rho_I, const double w_q, const double cu, const double u2) {
-    return w_q * rho_I * (1.0 + cu / CS2 + 0.5 * cu * cu / (CS2 * CS2) - 0.5 * u2 / CS2);
+    double inv = 1.0 / CS2;
+    double a = cu * inv;
+    double b = u2 * inv;
+    return w_q * rho_I * (1.0 + a * (1.0 + 0.5 * a) - 0.5 * b);
 }
 
 double op_BGK(const double f_eqJ, const double f_popJ, const double omega) {

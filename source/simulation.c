@@ -6,8 +6,8 @@
 
 void initialize_pop_eq(const geometry_t *g, const LBM_t *lbm, fields_t *fields) {
     if (g == NULL || lbm == NULL || fields == NULL ||
-        fields->rho == NULL || fields->u == NULL || fields->pop == NULL ||
-        lbm->c == NULL || lbm->w == NULL) {
+            fields->rho == NULL || fields->u == NULL || fields->pop == NULL ||
+            lbm->c == NULL || lbm->w == NULL) {
         fprintf(stderr, "Error: geometry, model or fields not initialized.\n");
         exit(EXIT_FAILURE);
     }
@@ -36,40 +36,61 @@ void initialize_pop_eq(const geometry_t *g, const LBM_t *lbm, fields_t *fields) 
 }
 
 // Aggiorniamo una sola popolazione, quella che parte dal sito I in direzione q.
-void stream_coll(const LBM_t *lbm, const fields_t *fields, const geometry_t *g,
-                 int I, int q, double *pop_next, double omega, double omega_c) {
+void stream_coll(const LBM_t *lbm, const fields_t *fields,const geometry_t *g,
+        int I, double *pop_next, double omega, double omega_c, double u2) {
+
     int D = lbm->D;
     int N_tot = g->N_tot;
-    double cu = 0.0;
-    double u2 = 0.0;
 
-    // Ricostruiamo le coordinate di partenza dall'indice lessicografico.
     int coord[D];
+    int coord_new[D];
     inverse_lexi(g, I, coord);
 
-    for (int k = 0; k < D; k++) {
-        double uk = fields->u[(size_t)k * N_tot + I];
-        int ck = lbm->c[q * D + k];
-        cu += ck * uk;
-        u2 += uk * uk;
+    for(int q = 0; q < lbm->Q; q++){
+        double cu = 0.0;
 
-        // Lo spostamento è periodico lungo ogni asse, anche per le diagonali.
-        coord[k] = safe_mod(coord[k], g->N[k], ck);
+        for (int k = 0; k < D; k++) {
+            double uk = fields->u[(size_t)k * N_tot + I];
+            int ck = lbm->c[q * D + k];
+            cu += ck * uk;
+
+            coord_new[k] = safe_mod(coord[k], g->N[k], ck);
+        }
+
+
+        // Collisione nel sito di partenza. omega_c = 1 - omega.
+        size_t J = (size_t)q * N_tot + I;
+        double f_eq = equilibrium(fields->rho[I], lbm->w[q], cu, u2);
+        double f_post = omega_c * fields->pop[J] + omega * f_eq;
+
+        // Streaming. Cambia il sito, mentre q rimane la stessa.
+        int I_new = lexi(g, coord_new);
+        size_t J_new = (size_t)q * N_tot + I_new;
+        pop_next[J_new] = f_post;
+    }
+}
+
+void one_step(const LBM_t *lbm, fields_t *fields, const geometry_t *g, double *pop_next, double omega, double omega_c){
+    int D = lbm->D;
+    int N_tot = g->N_tot;
+
+    for (int I = 0; I < N_tot; I++){
+
+        double u2 = 0.0;
+
+        for (int k = 0; k < D; k++) {
+            double uk = fields->u[(size_t)k * N_tot + I];
+            u2 += uk * uk;
+        }
+
+        stream_coll(lbm, fields ,g, I,  pop_next, omega, omega_c, u2);
+
     }
 
-    // Collisione nel sito di partenza. omega_c = 1 - omega.
-    size_t J = (size_t)q * N_tot + I;
-    double f_eq = equilibrium(fields->rho[I], lbm->w[q], cu, u2);
-    double f_post = omega_c * fields->pop[J] + omega * f_eq;
-
-    // Streaming. Cambia il sito, mentre q rimane la stessa.
-    int I_new = lexi(g, coord);
-    size_t J_new = (size_t)q * N_tot + I_new;
-    pop_next[J_new] = f_post;
 }
 
 void time_evolution(const LBM_t *lbm, fields_t *fields, const geometry_t *g,
-                    int n_steps, int print_every, int paraview_every) {
+        int n_steps, int print_every, int paraview_every) {
     if (!lbm || !fields || !g || n_steps <= 0 || print_every <= 0 || paraview_every < 0) {
         fprintf(stderr, "Error: invalid arguments in time_evolution.\n");
         exit(EXIT_FAILURE);
@@ -107,11 +128,8 @@ void time_evolution(const LBM_t *lbm, fields_t *fields, const geometry_t *g,
     }
 
     for (int step = 0; step < n_steps; step++) {
-        for (int I = 0; I < g->N_tot; I++) {
-            for (int q = 0; q < lbm->Q; q++) {
-                stream_coll(lbm, fields, g, I, q, pop_next, omega, omega_c);
-            }
-        }
+        one_step(lbm, fields, g, pop_next,  omega,  omega_c);
+
 
         // A questo punto tutti i siti sono stati aggiornati. Scambiamo i due
         // indirizzi e ricostruiamo rho e u dalle nuove popolazioni.
