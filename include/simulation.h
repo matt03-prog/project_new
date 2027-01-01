@@ -8,7 +8,7 @@
 void initialize_pop_eq(const geometry_t *g, const LBM_t *lbm, fields_t *fields);
 
 void stream_coll(const LBM_t *lbm, const fields_t *fields, const geometry_t *g,
-                 int I, double *pop_next, double omega, double omega_c, double u2);
+                 int I, double *pop_next, double omega, double omega_c, double u2, int coord[3]);
 
 void one_step(const LBM_t *lbm, fields_t *fields, const geometry_t *g, double *pop_next, double omega, double omega_c);
 
