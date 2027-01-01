@@ -37,14 +37,12 @@ void initialize_pop_eq(const geometry_t *g, const LBM_t *lbm, fields_t *fields) 
 
 // Aggiorniamo una sola popolazione, quella che parte dal sito I in direzione q.
 void stream_coll(const LBM_t *lbm, const fields_t *fields,const geometry_t *g,
-        int I, double *pop_next, double omega, double omega_c, double u2) {
+        int I, double *pop_next, double omega, double omega_c, double u2, int coord[3]) {
 
     int D = lbm->D;
     int N_tot = g->N_tot;
-
-    int coord[D];
+    
     int coord_new[D];
-    inverse_lexi(g, I, coord);
 
     for(int q = 0; q < lbm->Q; q++){
         double cu = 0.0;
@@ -83,7 +81,10 @@ void one_step(const LBM_t *lbm, fields_t *fields, const geometry_t *g, double *p
             u2 += uk * uk;
         }
 
-        stream_coll(lbm, fields ,g, I,  pop_next, omega, omega_c, u2);
+        int coord[3];
+        inverse_lexi(g, I, coord);
+
+        stream_coll(lbm, fields ,g, I,  pop_next, omega, omega_c, u2, coord);
 
     }
 
