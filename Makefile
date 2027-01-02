@@ -1,6 +1,6 @@
 # La compilazione richiede soltanto il C e la libreria matematica.
 CC = gcc
-CFLAGS = -std=c11 -O3 -Wall -Wextra -Iinclude
+CFLAGS = -std=c11 -O3 -march=native -flto -Wall -Wextra -Iinclude
 LDLIBS = -lm
 PYTHON = python3
 

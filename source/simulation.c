@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <math.h>
 #include "simulation.h"
 #include "diagnostic.h"
 #include "paraview.h"
@@ -41,7 +42,7 @@ void stream_coll(const LBM_t *lbm, const fields_t *fields,const geometry_t *g,
 
     int D = lbm->D;
     int N_tot = g->N_tot;
-    
+
     int coord_new[D];
 
     for(int q = 0; q < lbm->Q; q++){
@@ -68,11 +69,16 @@ void stream_coll(const LBM_t *lbm, const fields_t *fields,const geometry_t *g,
     }
 }
 
-void one_step(const LBM_t *lbm, fields_t *fields, const geometry_t *g, double *pop_next, double omega, double omega_c){
+void one_step(const LBM_t *lbm, fields_t *fields, const geometry_t *g,
+        double *pop_next, double omega, double omega_c, int step) {
     int D = lbm->D;
     int N_tot = g->N_tot;
 
-    for (int I = 0; I < N_tot; I++){
+    for (int I = 0; I < N_tot; I++) {
+
+        if (step != 0){
+            macroscopic_fields(fields, g, lbm, I);
+        }
 
         double u2 = 0.0;
 
@@ -81,17 +87,18 @@ void one_step(const LBM_t *lbm, fields_t *fields, const geometry_t *g, double *p
             u2 += uk * uk;
         }
 
+
         int coord[3];
         inverse_lexi(g, I, coord);
 
-        stream_coll(lbm, fields ,g, I,  pop_next, omega, omega_c, u2, coord);
-
+        stream_coll(lbm, fields, g, I, pop_next, omega, omega_c, u2, coord);
     }
-
 }
 
 void time_evolution(const LBM_t *lbm, fields_t *fields, const geometry_t *g,
         int n_steps, int print_every, int paraview_every) {
+
+    //checks
     if (!lbm || !fields || !g || n_steps <= 0 || print_every <= 0 || paraview_every < 0) {
         fprintf(stderr, "Error: invalid arguments in time_evolution.\n");
         exit(EXIT_FAILURE);
@@ -129,24 +136,26 @@ void time_evolution(const LBM_t *lbm, fields_t *fields, const geometry_t *g,
     }
 
     for (int step = 0; step < n_steps; step++) {
-        one_step(lbm, fields, g, pop_next,  omega,  omega_c);
-
+        one_step(lbm, fields, g, pop_next, omega, omega_c, step);
 
         // A questo punto tutti i siti sono stati aggiornati. Scambiamo i due
-        // indirizzi e ricostruiamo rho e u dalle nuove popolazioni.
-        double *temp = fields->pop;
-        fields->pop = pop_next;
-        pop_next = temp;
-        macroscopic_fields(fields, g, lbm);
+        // buffer: fields->pop contiene ora le popolazioni al tempo step + 1.
+        swap(fields, &pop_next);
 
         // Dopo il primo passo il tempo è 1. Includiamo sempre l'ultimo istante.
         int t = step + 1;
-        if (t % print_every == 0 || t == n_steps) {
-            diagnostic_t current = measure(g, fields);
-            write_measure(file, t, current, initial, rate);
-        }
-        if (series != NULL && (t % paraview_every == 0 || t == n_steps)) {
-            write_snapshot(series, t, g, fields);
+        int need_diag = (t % print_every == 0 || t == n_steps);
+        int need_paraview = (series != NULL && (t % paraview_every == 0 || t == n_steps));
+
+        if (need_diag || need_paraview) {
+
+            if (need_diag) {
+                diagnostic_t current = measure(g, fields);
+                write_measure(file, t, current, initial, rate);
+            }
+            if (need_paraview) {
+                write_snapshot(series, t, g, fields);
+            }
         }
     }
 
@@ -157,3 +166,4 @@ void time_evolution(const LBM_t *lbm, fields_t *fields, const geometry_t *g,
         exit(EXIT_FAILURE);
     }
 }
+

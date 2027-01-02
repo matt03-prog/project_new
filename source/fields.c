@@ -9,12 +9,12 @@ void create_fields(const geometry_t *g, const LBM_t *lbm, fields_t *fields) {
         fprintf(stderr, "Error: g, lbm and fields must not be NULL.\n");
         exit(EXIT_FAILURE);
     }
-    
+
     if (g->D <= 0 || g->N_tot <= 0 || lbm->Q <= 0) {
         fprintf(stderr, "Error: D, N_tot and Q must be positive.\n");
         exit(EXIT_FAILURE);
     }
-    
+
     if (g->D != lbm->D) {
         fprintf(stderr, "Error: geometry and LBM dimensions do not match.\n");
         exit(EXIT_FAILURE);
@@ -43,65 +43,45 @@ void destroy_fields(fields_t *fields) {
     *fields = (fields_t){0}; //perchè free libera solo la memoria ma lascia dangling pointer, così vengono rimessi a NULL tutti i puntatori 
 }
 
-void macroscopic_fields(fields_t *fields, const geometry_t *g, const LBM_t *lbm) {
-    if (lbm == NULL || fields == NULL || g == NULL) {
-        fprintf(stderr, "Error: lbm, fields and g must not be NULL.\n");
-        exit(EXIT_FAILURE);
-    }
+void macroscopic_fields(fields_t *fields, const geometry_t *g, const LBM_t *lbm, int I) {
 
-    if (fields->rho == NULL) {
-        fprintf(stderr, "Error: rho not allocated.\n");
-        exit(EXIT_FAILURE);
-    }
-    if (fields->u == NULL) {
-        fprintf(stderr, "Error: u not allocated.\n");
-        exit(EXIT_FAILURE);
-    }
-
-    if (lbm->c == NULL) {
-        fprintf(stderr, "Error: c not allocated.\n");
-        exit(EXIT_FAILURE);
-    }
-    if (fields->pop == NULL) {
-        fprintf(stderr, "Error: pop not allocated.\n");
-        exit(EXIT_FAILURE);
-    }
-
-
-    int D = g->D;
+    int D = lbm->D;
     int Q = lbm->Q;
     int N_tot = g->N_tot;
 
-    for (int I = 0; I < N_tot; I++) {
-        // Accumulatori locali per il sito I.
-        double rho = 0;
-        double mom[D];
-        for (int k = 0; k < D; k++) {
-            mom[k] = 0.0;
-        }
 
-        for (int q = 0; q < Q; q++) {
-            size_t J = (size_t)q * N_tot + I;
-            double f = fields->pop[J];
-            rho += f;
+    double rho = 0.0;
+    double mom[3] = {0.0};
 
-            for (int k = 0; k < D; k++) {
-                mom[k] += lbm->c[q*D + k] * f;
-            }
-        }
-
-        if (!isfinite(rho) || rho <= 0) {
-            fprintf(stderr, "Error: density must be positive.\n");
-            exit(EXIT_FAILURE);
-        }
-
-        // Solo dopo la somma sulle Q direzioni possiamo dividere per rho.
-        fields->rho[I] = rho;
+    for (int q = 0; q < Q; q++) {
+        size_t J = (size_t)q * N_tot + I;
+        double f = fields->pop[J];
+        rho += f;
 
         for (int k = 0; k < D; k++) {
-            fields->u[(size_t)k*N_tot + I] = mom[k] / rho;
+            mom[k] += lbm->c[q * D + k] * f;
         }
     }
 
+    if (!isfinite(rho) || rho <= 0.0) {
+        fprintf(stderr, "Error: density must be positive.\n");
+        exit(EXIT_FAILURE);
+    }
+
+    fields->rho[I] = rho;
+    for (int k = 0; k < D; k++) {
+        fields->u[(size_t)k * N_tot + I] = mom[k] / rho;
+    }
+
+}
+
+void swap(fields_t *fields, double **pop_next) {
+    if (fields == NULL || pop_next == NULL) {
+        fprintf(stderr, "Error: fields and pop_next must not be NULL.\n");
+        exit(EXIT_FAILURE);
+    }
+    double *temp = fields->pop;
+    fields->pop = *pop_next;
+    *pop_next = temp;
 }
 

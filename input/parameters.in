@@ -8,5 +8,5 @@ tau             1.0         # Tempo di rilassamento, maggiore di 0.5
 rho0            1.0         # Densita iniziale
 U0              0.05        # Ampiezza iniziale della velocita lungo x
 n_steps         10000       # Numero totale di passi
-print_every     100         # Passi tra due misure
-paraview_every  500         # Passi tra due salvataggi dei campi, 0 per disattivare
+print_every     500         # Passi tra due misure
+paraview_every  0         # Passi tra due salvataggi dei campi, 0 per disattivare

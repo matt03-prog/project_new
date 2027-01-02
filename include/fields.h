@@ -12,6 +12,7 @@ typedef struct {
 
 void create_fields(const geometry_t *g, const LBM_t *lbm, fields_t *fields);
 void destroy_fields(fields_t *fields);
-void macroscopic_fields(fields_t *fields, const geometry_t *g, const LBM_t *lbm); 
+void macroscopic_fields(fields_t *fields, const geometry_t *g, const LBM_t *lbm, int I); 
+void swap(fields_t *fields, double **pop_next);
 
 #endif 
